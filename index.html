@@ -1,0 +1,157 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#24323a"><link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png">
+<title>Stay With Them — when you're worried about someone</title>
+<style>
+:root{--bg:#24323a;--card:#33454f;--card2:#415863;--txt:#fbecc8;--dim:#d9c9a8;--acc:#ffbf69;--ok:#93d9b4;--help:#f2a7a0;--sos:#ff8f6b;--ink:#2b2016;--soft:#fff2d9}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--txt);font:600 23px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;padding-bottom:120px}
+main{max-width:740px;margin:auto;padding:14px 16px}
+h1{font-size:44px;line-height:1.15;margin:12px 0 4px}h2{font-size:33px;margin:10px 0}h3{font-size:26px;margin:8px 0}
+p{margin:8px 0}.dim{color:var(--dim)}small{font-size:19px}
+button,.btn{display:block;width:100%;border:0;border-radius:22px;padding:20px;margin:12px 0;font:800 26px system-ui,sans-serif;color:var(--ink);background:var(--acc);text-align:center;text-decoration:none;cursor:pointer}
+button:focus-visible,.btn:focus-visible,input:focus-visible,textarea:focus-visible{outline:5px solid var(--ok);outline-offset:3px}
+.big{font-size:34px;padding:32px 18px;background:var(--sos)}.okb{background:var(--ok)}.helpb{background:var(--help)}
+.ghost{background:var(--card2);color:var(--txt)}.row{display:flex;gap:10px}.row>*{flex:1}
+.card{background:var(--card);border-radius:24px;padding:16px 18px;margin:14px 0}
+.say{background:var(--soft);color:var(--ink);border-radius:20px;padding:18px;font-size:30px;line-height:1.3;font-weight:800;margin:12px 0}
+.no{background:var(--card2);border-left:10px solid var(--help);border-radius:16px;padding:12px 16px;margin:8px 0}
+.yes{background:var(--card2);border-left:10px solid var(--ok);border-radius:16px;padding:12px 16px;margin:8px 0}
+.step{font-size:20px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em}
+.prog{height:14px;background:var(--card2);border-radius:10px;overflow:hidden;margin:10px 0}.prog i{display:block;height:100%;background:var(--ok)}
+input,textarea,select{width:100%;font:600 24px system-ui,sans-serif;padding:16px;border-radius:16px;border:3px solid var(--card2);background:var(--soft);color:var(--ink);margin:6px 0}
+ul{padding-left:28px;margin:6px 0}li{margin:6px 0}
+.item{display:flex;align-items:center;gap:10px;background:var(--card2);border-radius:16px;padding:12px 14px;margin:8px 0}.item span{flex:1}
+.item button{width:auto;margin:0;padding:10px 16px;font-size:21px}
+.due{border:4px solid var(--acc)}
+.strip{position:fixed;left:0;right:0;bottom:0;background:#2f3d45;border-top:4px solid var(--sos);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+.strip .row{max-width:740px;margin:auto}.strip a{margin:0;padding:16px 8px;font-size:22px;background:var(--sos)}.strip a.t{background:var(--help)}
+.tag{display:inline-block;background:var(--card2);border-radius:20px;padding:4px 14px;font-size:19px;margin:2px}
+a{color:var(--acc)}
+.foot{text-align:center;color:var(--dim);font-size:19px;margin:30px 0 10px}
+</style></head><body>
+<main id="app"></main>
+<div class="strip"><div class="row"><a class="btn" href="tel:988">Call 988</a><a class="btn t" href="sms:988">Text 988</a><a class="btn" href="tel:911" style="background:var(--acc)">911</a></div></div>
+<script>
+const KEY='stay-with-them-v1';
+let S=JSON.parse(localStorage.getItem(KEY)||'{}');S.people=S.people||[];S.practiced=S.practiced||0;
+const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+const $=s=>document.querySelector(s);const app=$('#app');
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function speak(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.92;speechSynthesis.speak(u)}catch(e){}}
+function go(v,...a){window.scrollTo(0,0);V[v](...a);history.replaceState(null,'','#'+v)}
+
+const STEPS=[
+ {t:'Ask',n:'Ask straight out. Asking about suicide does not put the idea in their head. Research says it can bring relief, because someone finally noticed.',
+  say:['I\'ve noticed you haven\'t seemed like yourself lately. How are you really doing?','Are you thinking about killing yourself?','Sometimes when people feel this bad, they think about suicide. Is that happening for you?'],
+  yes:['Use the real word. "Suicide" is clearer than "hurting yourself."','Pick a private moment with time to talk.','Ask once, calmly, then wait. Silence is okay.'],
+  no:['"You\'re not thinking of doing anything stupid, are you?" That tells them the answer you want.','Asking in front of other people.']},
+ {t:'Be there',n:'Listen more than you talk. You don\'t have to fix it. You just have to stay.',
+  say:['Thank you for telling me. I\'m glad you did.','That sounds really heavy. I\'m not going anywhere.','Tell me more about what\'s been happening.'],
+  yes:['Let them talk. Repeat back what you heard.','Take it seriously, even if they laugh it off.','Stay with them, in person or on the phone.'],
+  no:['Arguing, lecturing, or saying "think of your family."','"Other people have it worse."','Promising to keep it a secret. Their life matters more than the secret.']},
+ {t:'Keep them safe',n:'Put time and distance between them and the way they\'d do it. Most suicidal crises are short, and getting through the next hours matters.',
+  say:['Have you thought about how you would do it?','Is there anything at home you\'d use? Can we put it somewhere else for now?','Will you let me hold onto that for a while?'],
+  yes:['Ask if they have a plan. A specific plan and access means call 988 or 911 now.','Move guns out of the home for now (a friend, a family member, or a gun shop or police storage), or at least locked with the key or code somewhere else.','Lock up or get rid of extra medicine. Remove alcohol and drugs if you can.'],
+  no:['Leaving them alone if they are in danger right now.','Trying to grab a weapon yourself if it isn\'t safe. Call 911.']},
+ {t:'Help them connect',n:'You are one person in their corner. Help them build more.',
+  say:['Would you call 988 with me right now? I\'ll sit right here.','Who else do you trust? Can we text them together?','Let\'s look at your safety plan, or make one.'],
+  yes:['Call or text 988 together. Veterans press 1. Spanish is available.','Text HOME to 741741 (Crisis Text Line) if texting is easier.','Help find a counselor, doctor, meeting, or faith leader. Write the numbers in their phone.'],
+  no:['Handing them a number and walking away.','Saying "you should get help" without helping them get it.']},
+ {t:'Follow up',n:'The days and weeks after a crisis are a dangerous time. A short text can be the thing that keeps someone here.',
+  say:['Hey, I was thinking about you. How\'s today going?','No need to answer. Just wanted you to know I\'m around.','Want to grab food this week?'],
+  yes:['Pick a day to check in, and actually do it. Add them to Follow up in this app.','Keep it small and regular.','Keep checking even when they say they\'re fine.'],
+  no:['Treating one talk like it fixed everything.','Disappearing because it got awkward.']}
+];
+
+const SIGNS=[
+ ['Talk',['Wanting to die or kill themselves','Feeling hopeless or having no reason to live','Being a burden to others','Feeling trapped or in unbearable pain']],
+ ['What they do',['Looking up ways to die, getting a gun or pills','Giving away things they care about','Saying goodbye, or tying up loose ends','Pulling away from friends and family','Drinking or using more','Sleeping too much or too little','Acting reckless']],
+ ['How they seem',['Deep sadness or flatness','Anxious, agitated, or raging','Humiliated or ashamed','A sudden calm after a long low, which can mean a decision was made']]
+];
+
+const PRACTICE=[
+ ['A buddy at work hasn\'t been joking around for weeks and said "it won\'t matter soon anyway."','Hey, you said it won\'t matter soon. That stuck with me. Are you thinking about killing yourself?'],
+ ['Your friend tells you yes, they have been thinking about suicide.','Thank you for telling me. I\'m really glad you did. I\'m staying right here with you.'],
+ ['They say they have pills saved up.','Will you let me hold onto those for a while, just for now?'],
+ ['They say they don\'t want to call anyone.','I get it. What if I call 988 and you just sit with me while I talk?'],
+ ['It\'s been three days since the hard talk.','Hey, thinking about you. How are you doing today?'],
+ ['Your brother laughs it off: "I\'m kidding, relax."','I hear you. I\'m still going to ask for real, because I love you. Are you thinking about suicide?'],
+ ['Someone says "Promise you won\'t tell anyone."','I care about you too much to keep that a secret. I\'ll stay with you while we get help.'],
+ ['They\'re a veteran and say nobody gets it.','There are people at 988 who are veterans too. Press 1. Can we call together?']
+];
+
+const V={};
+V.home=()=>{
+ const due=S.people.filter(p=>p.next&&p.next<=today()).length;
+ app.innerHTML=`<h1>Stay With Them</h1><p class="dim">For when you're worried about someone. You don't have to be an expert. You just have to ask, listen, and stay.</p>
+ <button class="big" onclick="go('now')">They might hurt themselves right now</button>
+ <button onclick="go('walk',0)">I'm worried about someone</button>
+ <button class="okb" onclick="go('practice')">Practice the words</button>
+ <div class="row"><button class="ghost" onclick="go('signs')">Warning signs</button><button class="ghost" onclick="go('follow')">Follow up${due?` (${due} today)`:''}</button></div>
+ <div class="row"><button class="ghost" onclick="go('numbers')">Who to call</button><button class="helpb" onclick="go('me')">Take care of me</button></div>
+ <p class="foot">Practice before you need it, so the words come on their own.<br>Made by Ada's Apps for Weston and Eve. Equal always.<br><small>Everything stays on this phone.</small></p>`};
+
+V.now=()=>{app.innerHTML=`<p class="step">Right now</p><h1>Stay with them.</h1>
+ <div class="card"><h3>1. If they are hurt, or about to act</h3><a class="btn big" href="tel:911">Call 911</a></div>
+ <div class="card"><h3>2. Otherwise, call 988 together</h3><p>Put it on speaker. You can talk for them if they can't.</p><a class="btn" href="tel:988">Call 988</a><a class="btn helpb" href="sms:988">Text 988</a></div>
+ <div class="card"><h3>3. While you wait</h3><ul><li>Don't leave them alone.</li><li>Move guns, pills, cords, and knives away if it's safe to.</li><li>Keep your voice low and slow.</li><li>You don't have to have the right words. Being there is the words.</li></ul></div>
+ <div class="say">I'm right here. We're going to get through tonight together.</div>
+ <button class="okb" onclick="speak('I\\'m right here. We\\'re going to get through tonight together.')">Say it out loud for me</button>
+ <button class="ghost" onclick="go('walk',0)">Walk me through what to say</button><button class="ghost" onclick="go('home')">Home</button>`};
+
+V.walk=i=>{const s=STEPS[i];
+ app.innerHTML=`<p class="step">Step ${i+1} of 5</p><div class="prog"><i style="width:${(i+1)*20}%"></i></div><h1>${s.t}</h1><p>${esc(s.n)}</p>
+ <h3>You can say</h3>${s.say.map((t,k)=>`<div class="say">${esc(t)}</div><button class="ghost" onclick="speak(STEPS[${i}].say[${k}])">Hear it</button>`).join('')}
+ <h3>Do</h3>${s.yes.map(t=>`<div class="yes">${esc(t)}</div>`).join('')}
+ <h3>Try not to</h3>${s.no.map(t=>`<div class="no">${esc(t)}</div>`).join('')}
+ <div class="row">${i>0?`<button class="ghost" onclick="go('walk',${i-1})">Back</button>`:''}${i<4?`<button onclick="go('walk',${i+1})">Next: ${STEPS[i+1].t}</button>`:`<button class="okb" onclick="go('follow')">Set a follow up</button>`}</div>
+ <button class="ghost" onclick="go('home')">Home</button>`};
+
+let pi=0,shown=false;
+V.practice=()=>{const p=PRACTICE[pi%PRACTICE.length];
+ app.innerHTML=`<p class="step">Practice ${pi%PRACTICE.length+1} of ${PRACTICE.length} · practiced ${S.practiced} times</p><h1>Practice the words</h1>
+ <p class="dim">Read it, then say your answer out loud. Saying it before you need it is what makes it come out when it counts.</p>
+ <div class="card"><h3>${esc(p[0])}</h3></div>
+ ${shown?`<p>One way to say it:</p><div class="say">${esc(p[1])}</div><button class="ghost" onclick="speak(PRACTICE[pi%PRACTICE.length][1])">Hear it</button><button class="okb" onclick="S.practiced++;save();pi++;shown=false;go('practice')">I said it out loud. Next</button>`
+ :`<button onclick="shown=true;go('practice')">I said mine. Show me one way</button>`}
+ <button class="ghost" onclick="go('home')">Home</button>`};
+
+V.signs=()=>{app.innerHTML=`<h1>Warning signs</h1><p>The more of these, and the newer or bigger the change, the more you should ask.</p>
+ ${SIGNS.map(g=>`<div class="card"><h3>${g[0]}</h3><ul>${g[1].map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}
+ <div class="card"><h3>Bigger risk when</h3><p>They've tried before, just had a loss or a breakup, lost a job, got out of the hospital or jail, are drinking or using, or have a gun at home.</p></div>
+ <button onclick="go('walk',0)">Okay, how do I ask?</button><button class="ghost" onclick="go('home')">Home</button>`};
+
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function addDays(n){const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+V.follow=()=>{const list=[...S.people].sort((a,b)=>(a.next||'9').localeCompare(b.next||'9'));
+ app.innerHTML=`<h1>Follow up</h1><p class="dim">Who you're checking on, and when. It stays on this phone.</p>
+ ${list.length?list.map(p=>{const i=S.people.indexOf(p);const d=p.next&&p.next<=today();return `<div class="card ${d?'due':''}"><h3>${esc(p.name)}</h3><p>${d?'Check in today':'Next check in '+esc(p.next||'not set')}${p.last?` · last ${esc(p.last)}`:''}</p>
+ ${p.phone?`<div class="row"><a class="btn" href="sms:${esc(p.phone)}?&body=${encodeURIComponent('Hey, I was thinking about you. How are you doing today?')}">Text them</a><a class="btn okb" href="tel:${esc(p.phone)}">Call</a></div>`:''}
+ <div class="row"><button class="okb" onclick="done(${i},3)">Checked in. Again in 3 days</button><button class="ghost" onclick="done(${i},7)">In a week</button></div>
+ <button class="ghost" onclick="if(confirm('Take ${esc(p.name).replace(/'/g,'')} off the list?')){S.people.splice(${i},1);save();go('follow')}">Off the list</button></div>`}).join(''):'<div class="card"><p>Nobody yet. Add someone you want to keep an eye on.</p></div>'}
+ <div class="card"><h3>Add someone</h3><input id="nm" placeholder="Name"><input id="ph" placeholder="Phone (optional)" inputmode="tel">
+ <select id="dd"><option value="1">Check in tomorrow</option><option value="3" selected>In 3 days</option><option value="7">In a week</option></select>
+ <button class="okb" onclick="addP()">Add</button></div>
+ <div class="card"><h3>Easy check-in texts</h3>${STEPS[4].say.map(t=>`<div class="say" style="font-size:24px">${esc(t)}</div>`).join('')}<p class="dim"><small>You send these yourself, from your own phone.</small></p></div>
+ <button class="ghost" onclick="go('home')">Home</button>`};
+function addP(){const n=$('#nm').value.trim();if(!n)return $('#nm').focus();S.people.push({name:n,phone:$('#ph').value.trim(),next:addDays(+$('#dd').value)});save();go('follow')}
+function done(i,n){S.people[i].last=today();S.people[i].next=addDays(n);save();go('follow')}
+
+V.numbers=()=>{app.innerHTML=`<h1>Who to call</h1>
+ <div class="card"><h3>988 Suicide and Crisis Lifeline</h3><p>Call or text 988, any time. Veterans press 1. Spanish press 2. You can call for someone else too.</p><div class="row"><a class="btn" href="tel:988">Call</a><a class="btn helpb" href="sms:988">Text</a></div></div>
+ <div class="card"><h3>Crisis Text Line</h3><p>Text HOME to 741741.</p><a class="btn helpb" href="sms:741741?&body=HOME">Text HOME</a></div>
+ <div class="card"><h3>The Trevor Project</h3><p>For LGBTQ+ young people. 1-866-488-7386.</p><a class="btn" href="tel:18664887386">Call</a></div>
+ <div class="card"><h3>Emergency</h3><p>If someone is hurt or about to act.</p><a class="btn big" href="tel:911">Call 911</a></div>
+ <p class="dim"><small>Numbers are for the United States. The five steps follow the 988 Lifeline's #BeThe1To guide.</small></p>
+ <button class="ghost" onclick="go('home')">Home</button>`};
+
+V.me=()=>{app.innerHTML=`<h1>Take care of me too</h1><p>Helping someone through this is heavy. You matter in this too.</p>
+ <div class="card"><ul><li>You are not responsible for another person's choices. You're responsible for showing up, and you did.</li><li>Tell someone you trust what you're carrying.</li><li>Eat, drink water, check your sugar, sleep.</li><li>Breathe in for 4, out for 6, five times.</li><li>You can call 988 for yourself, just to talk about helping someone.</li></ul></div>
+ <div class="say">I showed up. That counts.</div><button class="okb" onclick="speak('I showed up. That counts.')">Hear it</button>
+ <button class="ghost" onclick="go('home')">Home</button>`};
+
+const h=location.hash.slice(1);(V[h]&&h!=='walk'?V[h]:V.home)();if(h==='walk')go('walk',0);
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
